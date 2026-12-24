@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <title>handover-sim 실험 기록</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+    <!-- Unlisted note: keep it out of search engines and link previews. -->
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/modern-normalize@3.0.1/modern-normalize.min.css" rel="stylesheet" />
+    <link href="../../style.css?v=3" rel="stylesheet" type="text/css" />
+    <style>
+      body { font-size: 15px; }
+      h2 { margin-top: 2.2em; border-bottom: 1px solid #ddd; padding-bottom: .2em; }
+      h3 { font-weight: 500; font-size: 1.05em; margin: 1.4em 0 .4em; }
+      figure { margin: 1em 0; }
+      figure img, figure video { width: 100%; border-radius: 6px; border: 1px solid #e3e3e3; }
+      figcaption { color: #666; font-size: .9em; margin-top: .3em; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
+      @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+      table { border-collapse: collapse; margin: .6em 0 1em; font-size: .92em; }
+      th, td { border-bottom: 1px solid #e6e6e6; padding: .3em .7em; text-align: left; }
+      th { font-weight: 500; background: #fafafa; }
+      td.n { text-align: right; font-variant-numeric: tabular-nums; }
+      .key { background: #f4f8fc; border-left: 3px solid #18d; padding: .6em .9em; margin: 1em 0; }
+      .muted { color: #777; }
+      code { font-size: .9em; background: #f3f3f3; padding: 0 .25em; border-radius: 3px; }
+      ul { padding-left: 1.2em; }
+    </style>
+  </head>
+  <body>
+    <div style="height: 3em"></div>
+    <section>
+      <h1>handover-sim 실험 기록</h1>
+      <p class="muted">개인 기록 · 2026-11-27 – 2026-12-24 · HandoverSim 로컬 확장 (xArm7 + Robotiq 2F-85 UMI)</p>
+
+      <div class="key">
+        <strong>요약.</strong>
+        점수만 보고 고른 grasp는 대부분 IK 단계에서 실패한다. handover를 고려한 필터(F1–F3)를 쓰면
+        release 전 실패가 사라지지만, release 후 slip이 남는다. 이 slip은 대부분 Bullet 접촉 마찰의
+        드리프트였고, 손가락 팁에 friction anchor를 켜면 같은 59개 후보의 성공이 <strong>5건에서 42건</strong>으로 늘었다.
+      </div>
+
+      <h2>1. 환경</h2>
+      <ul>
+        <li>로봇: xArm7 + Robotiq 2F-85 + UMI fin-ray 팁. base <code>(0.61, -0.47, 0.92)</code>.</li>
+        <li>장면: DexYCB 1,000개 장면. 사람 손은 마지막 유효 프레임에 고정된다(static handover).</li>
+        <li>grasp: GraspGenX로 물체당 400개를 생성하고, 점수 상위 200개를 저장했다.</li>
+        <li>FSM: PRE_GRASP → APPROACH → GRASP → RELEASE(원래의 접촉 기반 판정) → RETREAT 15 cm → STABILITY 1 s.</li>
+        <li>성공: release 이후 TCP 기준 물체 상대 변화가 2 cm / 15°를 0.1 s 이상 넘지 않아야 한다.</li>
+      </ul>
+      <figure>
+        <img src="media/umi_gripper.jpg" alt="UMI gripper open / half / closed" loading="lazy" />
+        <figcaption>Robotiq 2F-85 + UMI 팁. 명령 개폐 85 / 40 / 0 mm.</figcaption>
+      </figure>
+      <figure>
+        <img src="media/scenes.jpg" alt="DexYCB scene gallery" loading="lazy" />
+        <figcaption>물체 20종의 대표 장면.</figcaption>
+      </figure>
+
+      <h2>2. IK 실패 진단</h2>
+      <p>
+        scene 35(젤라틴 상자)의 후보 200개를 진단했다. 후보마다 위치만 맞추는 IK와 전체 자세 IK(64개 seed)를
+        풀고, base를 옮겼을 때의 결과도 비교했다.
+      </p>
+      <table>
+        <tr><th>판정</th><th>이전 base (y=-0.50)</th><th>현재 base (y=-0.47)</th></tr>
+        <tr><td>자세 문제 (위치는 도달, 자세는 불가)</td><td class="n">129</td><td class="n">152</td></tr>
+        <tr><td>도달 거리 밖</td><td class="n">29</td><td class="n">2</td></tr>
+        <tr><td>solver 실패</td><td class="n">2</td><td class="n">-</td></tr>
+        <tr><td>실행 가능</td><td class="n">31</td><td class="n">33</td></tr>
+      </table>
+      <p>
+        IK 성공률은 접근 방향에 따라 갈린다. 어깨에서 바깥쪽으로 접근하는 후보(0–45°)는 25/25가 성공했고,
+        45–90°는 일부만 성공했으며, 90° 이상(로봇 쪽을 향해 접근)은 0개였다.
+        원인은 그리퍼 물리나 로봇 위치가 아니라 <strong>grasp 선택이 kinematics를 고려하지 않는 것</strong>이다.
+      </p>
+      <figure>
+        <video src="media/ik_failures.mp4" poster="media/ik_still.jpg" controls muted playsinline preload="none"></video>
+        <figcaption>IK 실패 13건. 노랑: pre-grasp 목표, 자홍: 실제 도달한 TCP, 빨강: 잔차.</figcaption>
+      </figure>
+
+      <h2>3. 로봇 위치</h2>
+      <p>
+        로봇을 책상 바로 뒤로 옮겼다. 1,000개 handover 위치까지의 수평 거리 중앙값이 0.60 m가 되도록
+        base를 y=-0.50에서 -0.47로 맞췄다(5–95%: 0.49–0.81 m).
+      </p>
+
+      <h2>4. handover-aware grasp 필터</h2>
+      <table>
+        <tr><th>필터</th><th>내용</th></tr>
+        <tr><td>F1 접근 방향</td><td>어깨 → pre-grasp 방향과 grasp 접근축의 각도 ≤ 90°</td></tr>
+        <tr><td>F2 사람 여유</td><td>접근 경로와 닫힘 동작에서 손과의 거리 ≥ 0.5 cm</td></tr>
+        <tr><td>F3 경로</td><td>IK, 닫힘 시 충돌, retreat 경로까지 실제 planner로 확인</td></tr>
+      </table>
+      <p>물체 20종에서 각 방법으로 점수 상위 5개를 골라 실행했다(당시 접촉 설정: spinning 0, anchor 없음).</p>
+      <table>
+        <tr><th>방법</th><th>실행</th><th>release 도달</th><th>성공</th></tr>
+        <tr><td>점수만</td><td class="n">94</td><td class="n">7</td><td class="n">0</td></tr>
+        <tr><td>F3만</td><td class="n">69</td><td class="n">66</td><td class="n">8</td></tr>
+        <tr><td>F1+F2+F3</td><td class="n">59</td><td class="n">59</td><td class="n">5</td></tr>
+      </table>
+      <p>
+        필터를 쓰면 release 전 실패(IK, 충돌, 사람 접촉)는 사라진다. 대신 release 후 slip/drop이 51/59로
+        실패의 대부분을 차지했다. 이후 실험은 모두 이 59개 후보로 진행했다.
+      </p>
+
+      <h2>5. release 후 slip</h2>
+      <p>
+        slip 궤적을 보면 물체가 그리퍼 닫힘축을 중심으로 회전했다(|cos| 중앙값 0.91).
+        그래서 팁에 비틀림 마찰(spinning friction)을 줘 봤다.
+      </p>
+      <table>
+        <tr><th>spinning friction</th><th class="n">0</th><th class="n">0.005</th><th class="n">0.02</th><th class="n">0.1</th></tr>
+        <tr><td>성공 / 59</td><td class="n">5</td><td class="n">9</td><td class="n">8</td><td class="n">13</td></tr>
+        <tr><td>최대 회전 중앙값</td><td class="n">53.5°</td><td class="n">25.4°</td><td class="n">28.9°</td><td class="n">24.9°</td></tr>
+      </table>
+      <p>
+        닫힘축 회전은 줄었지만 slip은 여전히 대부분이었다. 영상으로 보면 순간적인 미끄러짐이 아니라,
+        retreat(3.75 s) 내내 일정한 힘(약 85 N)으로 쥔 채 천천히 움직이는 <strong>creep</strong>이다.
+        회전은 약 8.6°/s, 이동은 약 0.8 cm/s였다.
+      </p>
+      <figure>
+        <video src="media/slip_before.mp4" poster="media/005_027_slip-videos.jpg" controls muted playsinline preload="none"></video>
+        <figcaption>
+          anchor를 켜기 전(spinning 0.1)의 실패 9건. 왼쪽 위: 전체 뷰, 오른쪽 위·왼쪽 아래: 근접 뷰,
+          오른쪽 아래: slip 기준 대비 회전(빨강)·이동(파랑)과 손가락 힘. 0.5배속.
+        </figcaption>
+      </figure>
+
+      <h2>6. 접촉 물리 검증</h2>
+      <h3>최소 실험: 두 패드로 상자 쥐기</h3>
+      <p>
+        파이프라인 밖에서 0.4 kg 상자를 두 패드로 85 N씩 쥐었다. μ=0.9이므로 마찰 용량은 필요량의 30배 이상이다.
+      </p>
+      <ul>
+        <li>Bullet의 점·선 접촉: 마찰 원뿔의 3%만 쓰는데도 0.05 mm/s, 0.1°/s로 움직인다. 쿨롱 마찰로는 설명되지 않는 드리프트다.</li>
+        <li>friction anchor를 켜면 0이 된다. solver 반복 횟수는 영향이 없고, time step에 비례한다.</li>
+        <li>MuJoCo도 기본 설정에서는 creep이 생기고(5–10 mm/s), 권장 설정(elliptic + impratio, noslip)에서는 사라진다.
+          즉 PyBullet만의 문제가 아니라 접촉 solver 설정의 문제다.</li>
+        <li>anchor는 쿨롱 한계를 바꾸지 않는다. 2μN &lt; mg이면 anchor가 있어도 떨어진다.</li>
+      </ul>
+      <h3>실제 trial의 접촉 감사</h3>
+      <ul>
+        <li>두 손가락의 압력 중심이 약 2 cm 어긋나 있어서, 쥐는 힘이 1.6–2.8 N·m의 회전 토크(couple)를 만든다.</li>
+        <li>그 결과 손가락끼리 서로 반대로 미는 내부 마찰력이 손가락당 45–60 N이다. 무게(4.9 N)에 필요한 마찰은 8–13 N이므로,
+          마찰 원뿔(약 77 N)의 대부분이 내부력에 쓰인다.</li>
+        <li>anchor 없이 slip한 케이스는 접촉 샘플의 45%가 원뿔 안쪽인데도 미끄러졌다(드리프트).
+          접촉점은 손가락당 2개, 패치는 5 mm였다. 성공 케이스는 4개, 20 mm였다.</li>
+      </ul>
+      <h3>59개 재실행</h3>
+      <table>
+        <tr><th>접촉 설정 (spinning 0.1)</th><th class="n">성공</th><th class="n">slip</th><th class="n">drop</th></tr>
+        <tr><td>anchor 없음</td><td class="n">13</td><td class="n">39</td><td class="n">5</td></tr>
+        <tr><td>compliant contact (k=3e4)</td><td class="n">17</td><td class="n">36</td><td class="n">4</td></tr>
+        <tr><td><strong>friction anchor</strong></td><td class="n"><strong>42</strong></td><td class="n">14</td><td class="n">1</td></tr>
+        <tr><td>anchor + compliant</td><td class="n">43</td><td class="n">13</td><td class="n">1</td></tr>
+      </table>
+      <div class="pair">
+        <figure>
+          <img src="media/005_027_slip-videos.jpg" alt="cracker box before" loading="lazy" />
+          <figcaption>크래커 상자, anchor 없음: 50.5° 회전 후 slip</figcaption>
+        </figure>
+        <figure>
+          <img src="media/005_027_slip-videos-anchor.jpg" alt="cracker box after" loading="lazy" />
+          <figcaption>같은 후보, anchor 켬: 3.2°로 성공</figcaption>
+        </figure>
+        <figure>
+          <img src="media/070_122_slip-videos.jpg" alt="power drill before" loading="lazy" />
+          <figcaption>전동 드릴, anchor 없음: 110°</figcaption>
+        </figure>
+        <figure>
+          <img src="media/070_122_slip-videos-anchor.jpg" alt="power drill after" loading="lazy" />
+          <figcaption>anchor 켬: 27.8°로 여전히 slip(닫힘축 비틀림)</figcaption>
+        </figure>
+      </div>
+      <figure>
+        <video src="media/slip_after.mp4" poster="media/005_027_slip-videos-anchor.jpg" controls muted playsinline preload="none"></video>
+        <figcaption>같은 9건을 anchor를 켜고 다시 실행했다. 5건이 성공으로 바뀌었다.</figcaption>
+      </figure>
+
+      <h2>7. 현재 기본값과 남은 과제</h2>
+      <ul>
+        <li>기본값: base y=-0.47, 팁 spinning friction 0.1, friction anchor 켬. 테스트 27개 통과.</li>
+        <li>남은 slip은 대부분 접촉 법선(닫힘축) 주위의 비틀림 회전이다. 강체 점접촉의 한계로,
+          실제 fin-ray라면 넓은 패치가 막아 줄 자유도다. 실측 마찰계수와 패치 면적으로 확인해야 한다.</li>
+        <li>압력 중심이 2 cm 어긋나는 원인을 찾아야 한다(물체 형상인지, 파지 자세인지).</li>
+        <li>F1–F3를 새 접촉 설정에서 다시 비교하고, F2를 고정 기준 대신 여유 거리 순위로 바꾸는 것을 검토한다.</li>
+      </ul>
+      <p class="muted" style="margin-top: 3em">
+        재현: <code>scripts/diagnose_ik.py</code>, <code>compare_grasp_selection.py</code>,
+        <code>sweep_finger_friction.py</code>, <code>record_slip_cases.py</code>,
+        <code>friction_creep_bullet.py</code>, <code>audit_grasp_contacts.py</code> ·
+        자세한 기록: <code>docs/grasp-selection.md</code>, <code>docs/contact-physics.md</code>
+      </p>
+    </section>
+  </body>
+</html>
