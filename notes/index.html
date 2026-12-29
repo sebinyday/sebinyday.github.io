@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <title>notes</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+    <!-- Unlisted: not linked from the home page, kept out of search engines. -->
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+    <meta name="referrer" content="no-referrer" />
+    <link href="../assets/sunset_small.jpeg" rel="shortcut icon" type="image/x-icon" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/modern-normalize@3.0.1/modern-normalize.min.css" rel="stylesheet" />
+    <link href="../style.css?v=3" rel="stylesheet" type="text/css" />
+    <style>
+      .desc { color: #666; margin-top: 0; }
+      .year { font-size: 1.15em; font-weight: 400; margin: 1.6em 0 .6em; color: #444; }
+      .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2em; }
+      @media (max-width: 800px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+      @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+      a.card:link, a.card:visited { color: inherit; }
+      .card { display: flex; flex-direction: column; border: 1px solid #e6e6e6; border-radius: 8px; overflow: hidden; transition: box-shadow .15s, transform .15s; }
+      .card:hover { opacity: 1; box-shadow: 0 4px 14px rgba(0,0,0,.09); transform: translateY(-2px); }
+      .card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: #f3f3f3; }
+      .card .body { padding: .8em 1em 1em; }
+      .card h3 { font-size: 1.02em; font-weight: 500; margin: 0 0 .3em; line-height: 1.35em; }
+      .card p { margin: 0; color: #666; font-size: .92em; line-height: 1.45em; }
+      .card .date { color: #999; font-size: .85em; margin-top: .5em; }
+    </style>
+  </head>
+  <body>
+    <div style="height: 4em"></div>
+    <section>
+      <h1>notes</h1>
+      <p class="desc">실험 기록 (비공개 목록)</p>
+
+      <h2 class="year">2026</h2>
+      <div class="grid">
+        <a class="card" href="handover-sim-26d0afd5f3bf/">
+          <img src="handover-sim-26d0afd5f3bf/media/005_027_slip-videos-anchor.jpg" alt="handover-sim thumbnail" loading="lazy" />
+          <div class="body">
+            <h3>handover-sim 실험 기록</h3>
+            <p>xArm7 + UMI 그리퍼 · handover-aware grasp 선택, slip, 접촉 물리 검증</p>
+            <div class="date">2026-11 – 2026-12</div>
+          </div>
+        </a>
+      </div>
+    </section>
+  </body>
+</html>
