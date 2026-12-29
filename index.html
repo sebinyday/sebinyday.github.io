@@ -24,7 +24,7 @@
       href="https://cdn.jsdelivr.net/npm/modern-normalize@3.0.1/modern-normalize.min.css"
       rel="stylesheet"
     />
-    <link href="style.css?v=3" rel="stylesheet" type="text/css" />
+    <link href="style.css?v=4" rel="stylesheet" type="text/css" />
 
   </head>
   <body>
@@ -40,20 +40,22 @@
       <div style="flex-grow: 1; flex-basis: 20em">
         <h1>Sebin Lee</h1>
         <p style="margin-top: -0.5em; font-size: 0.9em; opacity: 0.8;">(Korean) 이세빈</p>
-        <p>I recently received my B.S. from the Global School of Media at Soongsil University.
-          During my undergraduate studies, I worked as a research intern at Reality Lab, Soongsil University, 
-          under the supervision of Prof. <a href="https://scholar.google.com/citations?user=B1Yuz3gAAAAJ&hl=ko&oi=ao">Heewon Kim</a>, 
-          where I published my first paper at WACV 2026 and developed a strong interest in robotics and Physical AI.</p>
-          
-          <p>I am currently a research intern at the 3D Vision & Robotics Lab (UNIST), advised by Prof. Kyungdon Joo, 
-            focusing on robot manipulation.</p>
-            <p>My research interests include Robot Manipulation, 3D Vision, and Embodied AI.</p>
+        <p>
+          I am an M.S. student in the <a href="https://unist.info">3D Vision & Robotics Lab</a>,
+          Graduate School of Artificial Intelligence at UNIST,
+          advised by Prof. <a href="https://scholar.google.com/citations?hl=ko&user=hNxIPzMAAAAJ">Kyungdon Joo</a>.
+          I received my B.S. from the Global School of Media at Soongsil University,
+          where I conducted undergraduate research at Reality Lab
+          under the supervision of Prof. <a href="https://scholar.google.com/citations?user=B1Yuz3gAAAAJ&hl=ko&oi=ao">Heewon Kim</a>.
+        </p>
+        
+        <p>My research interests include Robot Manipulation, 3D Vision, and Embodied AI.</p>
         
         <p>
-          <a href="mailto:jnf0219@naver.com">Email</a>
+          <a href="mailto:sebinlee@unist.ac.kr">Email</a>
           &nbsp;/&nbsp;
-          <!-- <a href="https://scholar.google.com/citations?hl=en&user=ODr5lMgAAAAJ">Google Scholar</a>
-          &nbsp;/&nbsp; -->
+          <a href="https://scholar.google.com/citations?hl=en&user=ODr5lMgAAAAJ">Google Scholar</a>
+          &nbsp;/&nbsp;
           <a href="https://github.com/sebinyday/">Github</a>
           &nbsp;/&nbsp;
           <a href="https://www.linkedin.com/in/sebin-lee-75968732b/">LinkedIn</a>
@@ -86,16 +88,20 @@
       <script>
         const papers = [
           {
-            previewSrc: "./assets/img/deglass.png",
-            title: "HiGlassRM: Learning to Remove High-prescription Glasses via Synthetic Dataset Generation",
+            previewSrc: "./assets/img/candy-filled_plastic_bag_web.mp4",
+            title: "MATE: Mask-Guided Adaptive Object Template Estimation and Tactile-Confirmed Execution for Human-to-Robot Handover",
             authors: [
-              "Sebin Lee",
-              "Heewon Kim",
+              "Seungheon Jeong*",
+              "Sebin Lee*",
+              "Minji Kim",
+              "Junsu Kim",
+              "Kyungdon Joo",
             ],
-            conference: "WACV 2026",
+            conference: "Short Version at RGMCW @ IROS 2026 Workshop<br>11th Robotic Grasping and Manipulation Competition (RGMC) at ICRA 2026",
             links: [
-              { text: "Website", url: "https://higlassrm.github.io/" },
-              { text: "Paper", url: "https://higlassrm.github.io/" },
+              { text: "Project", url: "https://vision3d-lab.github.io/mate/" },
+              { text: "Competition", url: "https://corsmal.github.io/events/rgmc/icra2026/" },
+              { text: "RGMCW 2026", url: "https://sites.google.com/view/rgmcw2026" }
             ],
             summary:
               " ",
@@ -103,6 +109,27 @@
             recent: true,
             new: true,
           },
+
+          {
+            beforeSrc: "./assets/img/higlassrm_before.png",
+            afterSrc: "./assets/img/higlassrm_after.png",
+            title: "HiGlassRM: Learning to Remove High-prescription Glasses via Synthetic Dataset Generation",
+            authors: [
+              "Sebin Lee",
+              "Heewon Kim",
+            ],
+            conference: "WACV 2026",
+            links: [
+              { text: "Project", url: "https://higlassrm.github.io/" },
+              { text: "Paper", url: "https://ieeexplore.ieee.org/abstract/document/11492505" },
+            ],
+            summary:
+              " ",
+            highlighted: false,
+            recent: true,
+            new: false,
+          },
+          
           
         ];
         function generatePaperList() {
@@ -118,7 +145,14 @@
             li.classList.add("paper");
             li.innerHTML = `
               ${
-                paper.previewSrc.endsWith(".mp4")
+                paper.beforeSrc
+                  ? `<div class="paper-visual compare">
+                      <img src="${paper.afterSrc}" alt="After" draggable="false" />
+                      <img class="compare-before" src="${paper.beforeSrc}" alt="Before" draggable="false" />
+                      <div class="compare-line"></div>
+                      <input type="range" min="0" max="100" value="50" aria-label="Before and after comparison" />
+                    </div>`
+                  : paper.previewSrc.endsWith(".mp4")
                   ? `<video class="paper-visual" src="${paper.previewSrc}" loop muted autoplay playsinline></video>`
                   : `<img class="paper-visual" src="${paper.previewSrc}" alt="${paper.title}">`
               }
@@ -139,6 +173,7 @@
                       : formattedName;
                   })
                   .join(", ")}.
+                <br />
                 <span style="font-weight: 450">${paper.conference}.</span>
                 <div style="height: 0.375em"></div>
                 ${paper.links
@@ -150,6 +185,52 @@
             `;
             paperList.appendChild(li);
           });
+          paperList.querySelectorAll(".compare").forEach(setupCompare);
+        }
+
+        // Before/after slider: sweeps on its own, follows the pointer or arrow keys.
+        function setupCompare(el) {
+          const range = el.querySelector("input");
+          const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+          const period = 6000; // ms for one full back-and-forth
+          let pos = 50;
+          let phase = 0;
+          let last = null;
+          let hovering = false;
+
+          function setPos(value) {
+            pos = Math.min(100, Math.max(0, value));
+            el.style.setProperty("--pos", `${pos}%`);
+          }
+          function follow(event) {
+            hovering = true;
+            const rect = el.getBoundingClientRect();
+            setPos(((event.clientX - rect.left) / rect.width) * 100);
+            range.value = pos;
+          }
+          function release() {
+            hovering = false;
+            // Resume the sweep from where the pointer left the line.
+            phase = Math.asin(Math.min(1, Math.max(-1, (pos - 50) / 45)));
+          }
+          function tick(now) {
+            const dt = last === null ? 0 : Math.min(now - last, 100);
+            last = now;
+            if (!hovering && document.activeElement !== range && !reduceMotion.matches) {
+              phase += (dt / period) * 2 * Math.PI;
+              setPos(50 + 45 * Math.sin(phase));
+            }
+            requestAnimationFrame(tick);
+          }
+
+          el.addEventListener("pointerdown", follow);
+          el.addEventListener("pointermove", follow);
+          el.addEventListener("pointerleave", release);
+          el.addEventListener("pointercancel", release);
+          range.addEventListener("focus", () => (range.value = pos));
+          range.addEventListener("input", () => setPos(Number(range.value)));
+          range.addEventListener("blur", release);
+          requestAnimationFrame(tick);
         }
 
         document.addEventListener("DOMContentLoaded", generatePaperList);
@@ -213,17 +294,27 @@
     </section>
     <!-- --------------------------------------- -->
     <section>
+      <h2>Education</h2>
+      <ul style="margin: 0; padding-left: 1.5em;">
+      <li>M.S. in Artificial Intelligence, UNIST (2026.09 – Present)</li>
+      <li>B.S. in Global Media, Soongsil University (2022.03 – 2026.02)</li>
+    </ul>
+    </section>
+    <!-- --------------------------------------- -->
+    <section>
       <h2>Experience</h2>
       <div style="display: flex; align-items: flex-start; gap: 1.5em; margin-bottom: 2em; flex-wrap: wrap;">
-        <img src="./assets/img/3drvi.png" alt="Realitylab" style="width: 8em; height: auto; border-radius: 0.2em;">
+        <img src="./assets/img/3drvi.png" alt="3D Vision &amp; Robotics Lab, UNIST" style="width: 8em; height: auto; border-radius: 0.2em;">
         <div style="flex: 1; min-width: 20em;">
           <h3 style="margin: 0; font-size: 1em; font-weight: 500;">
-            <a href="https://unist.info/"> 3D Vision & Robotics Lab</a> (2026.01 ~)
+            <a href="https://unist.info/"> 3D Vision & Robotics Lab, UNIST</a> (2026.01 – Present)
             <!-- <img src="./assets/new_animated.gif" alt="new">  -->
           </h3>
           <div style="margin-top: 0.3em;">
-            Research Intern
+            M.S. Student (2026.09 – Present)
             <span style="font-weight: 350; opacity: 0.8;">(Supervised by Prof. Kyungdon Joo)</span>
+            <br>
+            Research Intern (2026.01 – 2026.08)
           </div>
           <div style="margin-top: 0.5em;">
             <span style="font-weight: 350; opacity: 0.8;">Topics: Robot Manipulation</span>
@@ -232,10 +323,10 @@
       </div>
 
       <div style="display: flex; align-items: flex-start; gap: 1.5em; margin-bottom: 2em; flex-wrap: wrap;">
-        <img src="./assets/img/Realitylab.png" alt="Realitylab" style="width: 8em; height: auto; border-radius: 0.2em;">
+        <img src="./assets/img/Realitylab.png" alt="Reality Lab, Soongsil University" style="width: 8em; height: auto; border-radius: 0.2em;">
         <div style="flex: 1; min-width: 20em;">
           <h3 style="margin: 0; font-size: 1em; font-weight: 500;">
-            <a href="https://reality.ssu.ac.kr/">Reality Lab, Soongsil University</a> (2023.06 ~ 2025.12)
+            <a href="https://reality.ssu.ac.kr/">Reality Lab, Soongsil University</a> (2023.06 – 2025.12)
             <!-- <img src="./assets/new_animated.gif" alt="new">  -->
           </h3>
           <div style="margin-top: 0.3em;">
@@ -249,13 +340,6 @@
       </div>
     </section>
     <!-- --------------------------------------- -->
-    <section>
-      <h2>Education</h2>
-      <ul style="margin: 0; padding-left: 1.5em;">
-      <li>M.S. in Artificial Intelligence, UNIST (2026.09–Present)</li>
-      <li>B.S. in Global Media, Soongsil University (2022.03–2026.02)</li>
-    </ul>
-    </section>
     
 
     <div style="height: 1em"></div>

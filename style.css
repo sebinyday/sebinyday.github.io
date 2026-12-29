@@ -115,6 +115,51 @@ video.paper-visual {
   flex-shrink: 0;
 }
 
+/* Before/after comparison thumbnail */
+.compare {
+  --pos: 50%;
+  position: relative;
+  width: 13em;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 0.2em;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.compare img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.compare-before {
+  clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+}
+.compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pos);
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+}
+.compare input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.compare:has(input:focus-visible) {
+  outline: 2px solid #1772d0;
+  outline-offset: 2px;
+}
+
 #paper-list li .paper-textual,
 #award-list li .paper-textual {
   flex-grow: 1;
