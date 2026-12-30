@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <title>MuJoCo 교차 검증</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+    <!-- Unlisted note: keep it out of search engines and link previews. -->
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/modern-normalize@3.0.1/modern-normalize.min.css" rel="stylesheet" />
+    <link href="../../style.css?v=3" rel="stylesheet" type="text/css" />
+    <style>
+      body { font-size: 15px; }
+      h2 { margin-top: 2.2em; border-bottom: 1px solid #ddd; padding-bottom: .2em; }
+      h3 { font-weight: 500; font-size: 1.05em; margin: 1.4em 0 .4em; }
+      figure { margin: 1em 0; }
+      figure img, figure video { width: 100%; border-radius: 6px; border: 1px solid #e3e3e3; }
+      figcaption { color: #666; font-size: .9em; margin-top: .3em; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
+      @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+      table { border-collapse: collapse; margin: .6em 0 1em; font-size: .92em; }
+      th, td { border-bottom: 1px solid #e6e6e6; padding: .3em .7em; text-align: left; }
+      th { font-weight: 500; background: #fafafa; }
+      td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+      .key { background: #f4f8fc; border-left: 3px solid #18d; padding: .6em .9em; margin: 1em 0; }
+      .muted { color: #777; }
+      code { font-size: .9em; background: #f3f3f3; padding: 0 .25em; border-radius: 3px; }
+      ul { padding-left: 1.2em; }
+    </style>
+  </head>
+  <body>
+    <div style="height: 3em"></div>
+    <section>
+      <p style="margin:0 0 .8em"><a href="../">← notes</a></p>
+      <h1>MuJoCo 교차 검증</h1>
+      <p class="muted">개인 기록 · 2026-12-29 – 2026-12-30 · 이전 기록: <a href="../handover-sim-26d0afd5f3bf/">handover-sim 실험 기록</a></p>
+
+      <div class="key">
+        <strong>요약.</strong>
+        같은 handover 파이프라인을 MuJoCo로 옮겨 Bullet과 비교했다. 필터 판정과 방법 순위는 두 엔진에서 거의 같지만,
+        release 후의 성공 여부는 25%에서 갈렸다.
+      </div>
+
+      <h2>1. 두 엔진 비교</h2>
+      <p>
+        slip 판정이 접촉 모델에 민감해서, 같은 파이프라인(FSM, planner, 필터, 판정 기준)을 MuJoCo 3.1.6으로 옮겼다.
+        로봇·물체·손의 자세는 Bullet과 0.002 mm 이내로 일치한다. 접촉은 elliptic cone, impratio 100, 비틀림 마찰(condim 4)을 쓴다.
+      </p>
+      <ul>
+        <li>필터 판정 일치율(후보 2,932개): F1 100%, F2 99.2%, F3 98.9%.</li>
+        <li>두 엔진이 같은 후보를 실행한 207회 중 162회(78%)가 같은 결과였다.</li>
+        <li>둘 다 release까지 간 67회만 보면 17회(25%)에서 성공 여부가 갈렸다. 15회는 Bullet만, 2회는 MuJoCo만 실패했다.</li>
+        <li>Bullet의 동작을 그대로 재생한 12개는 기본 설정에서 모두 성공했지만, 비틀림 마찰을 끄면 6개만 성공했다.
+          <strong>어느 엔진도 정답이 아니므로</strong> 결과는 엔진별로 따로 보고한다.</li>
+      </ul>
+      <figure>
+        <img src="media/gelatin.jpg" alt="MuJoCo handover trial" loading="lazy" />
+        <figcaption>MuJoCo 실행 예(젤라틴 상자). 오른쪽 아래는 상대 이동·회전과 손가락 힘.</figcaption>
+      </figure>
+
+      <h2>2. F1–F3 재비교 (friction anchor, 17종)</h2>
+      <p>
+        실험 대상을 20종 1,000개 장면에서 <strong>17종 850개 장면</strong>으로 줄였다. master chef can과 wood block은 가장 좁은 폭도
+        그리퍼 최대 개폐 8.5 cm보다 넓고, pitcher는 손잡이로만 잡을 수 있어서 뺐다.
+        물체마다 대표 장면 1개에서 상위 5개 후보를 새 접촉 설정으로 다시 실행했다.
+      </p>
+      <table>
+        <tr><th>방법</th><th class="n">Bullet 성공</th><th class="n">MuJoCo 성공</th></tr>
+        <tr><td>점수만</td><td class="n">4/85 (5%)</td><td class="n">5/85 (6%)</td></tr>
+        <tr><td>F1</td><td class="n">12/74 (16%)</td><td class="n">13/74 (18%)</td></tr>
+        <tr><td>F1+F2</td><td class="n">17/40 (42%)</td><td class="n">25/39 (64%)</td></tr>
+        <tr><td>F1+F2+F3</td><td class="n">19/29 (66%)</td><td class="n">26/32 (81%)</td></tr>
+        <tr><td>F3만</td><td class="n">44/68 (65%)</td><td class="n">63/71 (89%)</td></tr>
+      </table>
+      <p>
+        F3가 들어간 두 방법이 가장 좋고 점수만 쓰는 방법이 가장 나쁘다는 결론은 두 엔진에서 같다. F1과 F2를 더해도 F3만 쓸 때보다
+        성공률이 높아지지는 않았다. 토마토 수프 캔과 푸딩 상자는 F3를 통과한 후보가 없었다.
+      </p>
+      <p class="muted" style="margin-top: 3em">
+        재현: <code>scripts/compare_grasp_selection.py --backend mujoco</code>, <code>mujoco_replay_bullet.py</code> · 자세한 기록: <code>docs/mujoco.md</code>
+      </p>
+    </section>
+  </body>
+</html>

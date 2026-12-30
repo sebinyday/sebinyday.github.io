@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <title>질량·무게중심과 grasp 순위</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+    <!-- Unlisted note: keep it out of search engines and link previews. -->
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/modern-normalize@3.0.1/modern-normalize.min.css" rel="stylesheet" />
+    <link href="../../style.css?v=3" rel="stylesheet" type="text/css" />
+    <style>
+      body { font-size: 15px; }
+      h2 { margin-top: 2.2em; border-bottom: 1px solid #ddd; padding-bottom: .2em; }
+      h3 { font-weight: 500; font-size: 1.05em; margin: 1.4em 0 .4em; }
+      figure { margin: 1em 0; }
+      figure img, figure video { width: 100%; border-radius: 6px; border: 1px solid #e3e3e3; }
+      figcaption { color: #666; font-size: .9em; margin-top: .3em; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
+      @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+      table { border-collapse: collapse; margin: .6em 0 1em; font-size: .92em; }
+      th, td { border-bottom: 1px solid #e6e6e6; padding: .3em .7em; text-align: left; }
+      th { font-weight: 500; background: #fafafa; }
+      td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+      .key { background: #f4f8fc; border-left: 3px solid #18d; padding: .6em .9em; margin: 1em 0; }
+      .muted { color: #777; }
+      code { font-size: .9em; background: #f3f3f3; padding: 0 .25em; border-radius: 3px; }
+      ul { padding-left: 1.2em; }
+    </style>
+  </head>
+  <body>
+    <div style="height: 3em"></div>
+    <section>
+      <p style="margin:0 0 .8em"><a href="../">← notes</a></p>
+      <h1>질량·무게중심과 grasp 순위</h1>
+      <p class="muted">개인 기록 · 2026-12-30 · 이전 기록: <a href="../mujoco-crosscheck-e173020069cc/">MuJoCo 교차 검증</a></p>
+
+      <div class="key">
+        <strong>요약.</strong>
+        세게 쥐고(손가락당 약 90 N) 마찰이 높으면(0.9) MuJoCo에서는 대부분 성공해서 뚜렷한 역전이 없었다.
+        Bullet에서는 역전이 나왔지만 time step에 민감해 상당 부분이 수치 오차로 보인다.
+        마찰을 0.3으로 낮추면 MuJoCo의 클램프에서 역전이 나타난다.
+      </div>
+
+      <p>
+        성공률이 전체적으로 오르내리는지가 아니라, <strong>같은 물체의 같은 grasp들 사이에서 우열이 뒤집히는지</strong>를 봤다.
+        여기서 순위는 GraspGenX 점수가 아니라, 실행했을 때 release 후 물체가 얼마나 미끄러졌는지로 매긴 것이다.
+        GraspGenX 점수는 질량과 무게중심을 입력으로 받지 않으므로 조건이 바뀌어도 그대로다.
+      </p>
+      <h2>1. 설계</h2>
+      <ul>
+        <li>물체 11종, 물체마다 grasp 6개. 두 엔진에서 모두 실행 가능한 후보 중 위치와 방향이 서로 먼 것을 골랐고, 안정성 결과는 보지 않았다.</li>
+        <li>질량 0.1 / 0.5 / 1.0 kg × 무게중심 3곳(중심, 수평으로 가장 긴 축의 양쪽으로 반길이의 40%). 마찰계수는 0.9로 고정했다.</li>
+        <li>grasp에 작은 오차(축마다 표준편차 2 mm, 1.5°)를 줘서 조건마다 5회 판정을 목표로 반복했다. 모든 조건과 두 엔진이 같은 오차를 쓴다.
+          충돌이나 IK 실패는 안정성 결과에서 뺐고, 3개 grasp는 유효한 반복이 부족해 비교할 수 있는 쌍은 150개다.</li>
+        <li>역전: 한 조건에서는 A의 모든 반복이 B보다 덜 미끄러지고, 다른 조건에서는 그 반대인 경우.</li>
+      </ul>
+      <h2>2. 결과 (마찰 0.9)</h2>
+      <table>
+        <tr><th></th><th class="n">Bullet</th><th class="n">MuJoCo</th></tr>
+        <tr><td>조건별 평균 성공률</td><td class="n">58–67%</td><td class="n">89–91%</td></tr>
+        <tr><td>역전된 grasp 쌍 / 150</td><td class="n">21</td><td class="n">0</td></tr>
+        <tr><td>성공(≥80%)과 실패(≤20%)까지 뒤바뀐 쌍</td><td class="n">8</td><td class="n">0</td></tr>
+        <tr><td>질량·무게중심의 영향이 없을 때 기대되는 역전 (순열 검정)</td><td class="n">0.1</td><td class="n">0</td></tr>
+      </table>
+      <p>Bullet의 역전은 반복 오차로 설명되지 않는다. 그래서 뒤집힌 21쌍만 두 가지로 다시 실행했다.</p>
+      <table>
+        <tr><th>Bullet 재실행</th><th class="n">모든 반복에서 역전</th><th class="n">중앙값으로만 봐도 역전</th></tr>
+        <tr><td>새로운 grasp 오차</td><td class="n">9/21</td><td class="n">20/21</td></tr>
+        <tr><td>time step 절반 (0.5 ms)</td><td class="n">4/21</td><td class="n">14/21</td></tr>
+      </table>
+      <p>
+        time step만 절반으로 줄여도 같은 72개 조건의 평균 성공률이 51%에서 80%로 올랐다. friction anchor를 켠 뒤에도
+        <strong>Bullet의 slip에는 수치 오차가 남아 있고</strong>, 역전 중 상당수가 여기에 의존한다.
+      </p>
+      <h2>3. 마찰을 낮추면</h2>
+      <p>
+        MuJoCo는 성공률이 높아 차이가 안 보였을 수 있어서, 위 결과를 본 뒤 탐색 실험을 추가했다. 물체 마찰계수를 0.3으로 낮추니 성공률이 70–76%로 떨어졌지만,
+        역전은 클램프의 3쌍에서만 나왔다. 아래는 그중 1 kg일 때 가장 뚜렷한 쌍이다.
+      </p>
+      <table>
+        <tr><th>클램프, 1 kg, 마찰 0.3</th><th class="n">무게중심 +4.2 cm</th><th class="n">중심</th><th class="n">무게중심 −4.2 cm</th></tr>
+        <tr><td>MuJoCo, grasp 163</td><td class="n" style="background: rgba(17,136,221,0.38)">100%</td><td class="n" style="background: rgba(17,136,221,0.23)">60%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td></tr>
+        <tr><td>MuJoCo, grasp 194</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.38)">100%</td></tr>
+        <tr><td>MuJoCo 새 오차, grasp 163</td><td class="n" style="background: rgba(17,136,221,0.38)">100%</td><td class="n" style="background: rgba(17,136,221,0.23)">60%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td></tr>
+        <tr><td>MuJoCo 새 오차, grasp 194</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.38)">100%</td></tr>
+        <tr><td>Bullet, grasp 163</td><td class="n" style="background: rgba(17,136,221,0.08)">20%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td></tr>
+        <tr><td>Bullet, grasp 194</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td></tr>
+      </table>
+      <p>
+        MuJoCo에서는 새 오차로도 재현됐지만, 같은 조건의 Bullet에서는 두 grasp가 거의 다 실패해서 확인되지 않았다.
+      </p>
+      <figure>
+        <video src="media/clamp_friction.mp4" poster="media/clamp_friction.jpg" controls muted playsinline preload="none"></video>
+        <figcaption>
+          MuJoCo, 1 kg 클램프. 윗줄 마찰 0.9, 아랫줄 0.3. 빨간 점이 무게중심이다.
+          0.9에서도 덜 돌아가는 grasp는 무게중심에 따라 바뀌지만, 모두 slip 기준(15°) 안이라 성공한다.
+        </figcaption>
+      </figure>
+<!--MAP-->
+      <h2>4. 한계</h2>
+      <p>
+        물체당 장면 1개, 마찰계수 두 값, 쥐는 힘 한 값(손가락당 약 90 N)만 봤다. 이 힘은 1 kg 물체의 무게보다 훨씬 커서 질량의 영향이 작게 나온다.
+        실제 로봇으로 측정한 값과는 아직 비교하지 않았다.
+      </p>
+
+      <h2>5. 다음에 할 일</h2>
+      <ul>
+        <li>MuJoCo에서 쥐는 힘과 마찰을 바꿔 역전이 시작되는 구간을 찾는다(진행 중). Bullet은 더 돌리지 않는다.</li>
+        <li>실제 로봇에서 긴 물체 한쪽에 추를 달고, grasp 2개 × 추 위치 2개로 성공 여부를 기록한다.</li>
+      </ul>
+      <p class="muted" style="margin-top: 3em">
+        재현: <code>scripts/sweep_object_physics.py</code>, <code>analyze_object_physics.py</code>, <code>check_ranking_reversals.py</code>, <code>record_clamp_friction.py</code> · 자세한 기록: <code>docs/object-physics.md</code>
+      </p>
+    </section>
+  </body>
+</html>
