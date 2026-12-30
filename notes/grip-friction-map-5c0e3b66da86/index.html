@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <title>grasp 순위가 뒤집히는 조건</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+    <!-- Unlisted note: keep it out of search engines and link previews. -->
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/modern-normalize@3.0.1/modern-normalize.min.css" rel="stylesheet" />
+    <link href="../../style.css?v=3" rel="stylesheet" type="text/css" />
+    <style>
+      body { font-size: 15px; }
+      h2 { margin-top: 2.2em; border-bottom: 1px solid #ddd; padding-bottom: .2em; }
+      h3 { font-weight: 500; font-size: 1.05em; margin: 1.4em 0 .4em; }
+      figure { margin: 1em 0; }
+      figure img, figure video { width: 100%; border-radius: 6px; border: 1px solid #e3e3e3; }
+      figcaption { color: #666; font-size: .9em; margin-top: .3em; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
+      @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+      table { border-collapse: collapse; margin: .6em 0 1em; font-size: .92em; }
+      th, td { border-bottom: 1px solid #e6e6e6; padding: .3em .7em; text-align: left; }
+      th { font-weight: 500; background: #fafafa; }
+      td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+      .key { background: #f4f8fc; border-left: 3px solid #18d; padding: .6em .9em; margin: 1em 0; }
+      .muted { color: #777; }
+      code { font-size: .9em; background: #f3f3f3; padding: 0 .25em; border-radius: 3px; }
+      ul { padding-left: 1.2em; }
+    </style>
+  </head>
+  <body>
+    <div style="height: 3em"></div>
+    <section>
+      <p style="margin:0 0 .8em"><a href="../">← notes</a></p>
+      <h1>grasp 순위가 뒤집히는 조건</h1>
+      <p class="muted">개인 기록 · 2026-12-30 · 이전 기록: <a href="../mass-com-ranking-67fb635756a3/">질량·무게중심과 grasp 순위</a></p>
+
+      <div class="key">
+        <strong>요약.</strong>
+        MuJoCo에서 쥐는 힘과 마찰을 줄이면 순위 역전이 나타난다. 역전은 마찰력 여유가 물체 무게의 약 5.5배 이하일 때부터 나왔고,
+        대부분 무게중심 이동 때문에 생겼으며 클램프에 몰려 있다.
+        그래도 9개 조합 중 7개에서는 <strong>모든 물체에 시험한 질량·무게중심 전부에서 성공하는 grasp가 하나 이상 있었다</strong>.
+        즉 순위는 뒤집히지만, 조건에 맞춰 grasp를 바꿔야만 하는 경우는 드물었다.
+      </div>
+
+      <h2>1. 설계</h2>
+      <ul>
+        <li>물체 11종, 고정 grasp 6개씩, 반복 5회 목표, 역전의 정의는 이전 기록과 같다. MuJoCo만 썼다.</li>
+        <li>쥐는 힘 3단계(손가락당 약 23 / 45 / 90 N) × 물체 마찰계수 3단계(0.3 / 0.5 / 0.9).</li>
+        <li>조합마다 물체 조건 5개: 무게중심이 가운데일 때 0.1 / 0.5 / 1 kg, 1 kg일 때 무게중심을 양쪽으로 이동.</li>
+        <li>잡고 넘겨받는 순간까지는 모두 90 N으로 같게 하고, release 후 0.2초 동안 정해진 힘까지 낮췄다.
+          처음부터 약하게 쥐면 넘겨받기 전에 실패하는 후보가 달라져서 비교가 어렵기 때문이다.</li>
+      </ul>
+
+      <h2>2. 역전이 나오는 구간</h2>
+      <p>비교한 약 150쌍 중 역전된 쌍의 수다. 괄호는 성공(≥80%)과 실패(≤20%)까지 뒤바뀐 쌍이다.</p>
+      <table>
+        <tr><th>마찰계수</th><th class="n">90 N</th><th class="n">45 N</th><th class="n">23 N</th></tr>
+        <tr><td>0.9</td><td class="n" style="background: rgba(17,136,221,0.00)">0 (0)</td><td class="n" style="background: rgba(17,136,221,0.00)">0 (0)</td><td class="n" style="background: rgba(17,136,221,0.29)">8 (4)</td></tr>
+        <tr><td>0.5</td><td class="n" style="background: rgba(17,136,221,0.00)">0 (0)</td><td class="n" style="background: rgba(17,136,221,0.07)">2 (1)</td><td class="n" style="background: rgba(17,136,221,0.40)">11 (1)</td></tr>
+        <tr><td>0.3</td><td class="n" style="background: rgba(17,136,221,0.11)">3 (1)</td><td class="n" style="background: rgba(17,136,221,0.22)">6 (2)</td><td class="n" style="background: rgba(17,136,221,0.15)">4 (0)</td></tr>
+      </table>
+      <ul>
+        <li>경계는 마찰계수 × 쥐는 힘으로 정리된다. 두 손가락의 마찰력 합이 1 kg 무게의 8배 이상이면 역전이 없었고, 약 5.5배부터 나타났다.</li>
+        <li>마찰 0.3, 23 N에서는 많은 grasp가 함께 실패해서 역전이 오히려 줄었다.</li>
+        <li>질량만 바꿨을 때의 역전은 조합당 0–4쌍이었다. 나머지는 무게중심 이동이 필요했다.</li>
+        <li>성공과 실패까지 뒤바뀐 쌍은 <strong>모두 클램프</strong>였다. 바나나, 그릇, 표백제 통에서는 미끄러진 정도의 순서만 바뀌었다.</li>
+      </ul>
+      <p>물체 조건별 평균 성공률의 범위:</p>
+      <table>
+        <tr><th>마찰계수</th><th class="n">90 N</th><th class="n">45 N</th><th class="n">23 N</th></tr>
+        <tr><td>0.9</td><td class="n">89–91%</td><td class="n">89–92%</td><td class="n">82–92%</td></tr>
+        <tr><td>0.5</td><td class="n">77–81%</td><td class="n">76–82%</td><td class="n">67–82%</td></tr>
+        <tr><td>0.3</td><td class="n">70–75%</td><td class="n">69–76%</td><td class="n">57–76%</td></tr>
+      </table>
+
+      <h2>3. 클램프 예시</h2>
+      <figure>
+        <video src="media/clamp_weak_grip.mp4" poster="media/clamp_weak_grip.jpg" controls muted playsinline preload="none"></video>
+        <figcaption>
+          1 kg, 마찰 0.9, 23 N. 열은 grasp 163, 194, 84이고 빨간 점이 무게중심이다.
+          무게중심이 반대쪽으로 가면 163과 194의 성공이 뒤바뀐다. 84는 양쪽에서 모두 성공한다.
+        </figcaption>
+      </figure>
+      <p>
+        "무게중심에 가까운 grasp가 낫다"는 단순한 규칙은 맞지 않았다. 닫힘축에 걸리는 중력 모멘트로 순서를 예측하면 역전된 쌍에서 55%(61/110)만 맞아
+        동전 던지기와 비슷했다. 194는 무게중심이 더 먼 쪽일 때 오히려 안정했다.
+      </p>
+
+      <h2>4. 접촉 설정을 바꿔도 유지되는가</h2>
+      <p>클램프의 역전 11쌍(조합 3개, 1 kg에서 무게중심만 이동)을 설정을 바꿔 다시 실행했다.</p>
+      <table>
+        <tr><th>바꾼 것</th><th class="n">모든 반복에서 역전</th><th class="n">중앙값으로 역전</th></tr>
+        <tr><td>time step 절반 (0.5 ms)</td><td class="n">10/11</td><td class="n">11/11</td></tr>
+        <tr><td>impratio 100 → 30</td><td class="n">8/11</td><td class="n">10/11</td></tr>
+        <tr><td>새로운 grasp 오차</td><td class="n">8/11</td><td class="n">11/11</td></tr>
+      </table>
+      <p>Bullet에서 본 역전과 달리 time step에 민감하지 않다. MuJoCo 안에서는 수치 오차가 아니라 접촉 모델이 만드는 일관된 효과다.</p>
+
+      <h2>5. 조건에 맞춰 grasp를 바꿔야 하는가</h2>
+      <ul>
+        <li>9개 조합 중 7개에서 11개 물체 모두, 5개 조건을 전부 통과하는(각 ≥80%) grasp가 있었다.</li>
+        <li>조건마다 다른 grasp를 골라야만 하는 경우는 물체와 힘·마찰의 99개 조합 중 1개였다(클램프, 마찰 0.5, 23 N).</li>
+        <li>가장 약한 두 조합에서는 바나나, 그릇, 드릴에 6개 중 어느 것도 통하지 않는 조건이 있었다.</li>
+      </ul>
+      <div class="key">
+        <strong>해석.</strong>
+        순위 역전만으로는 "물체의 질량과 무게중심을 알아내서 grasp를 골라야 한다"는 근거가 되지 않는다. 어디서나 통하는 grasp가 있으면 그것을 고르면 된다.
+        필요성을 보이려면 그런 grasp가 사람 손이나 도달 거리 때문에 <strong>막혀 있는 상황</strong>에서도 역전이 생기는지 확인해야 한다.
+      </div>
+
+      <h2>6. 한계와 다음에 할 일</h2>
+      <ul>
+        <li>물체당 장면 1개, grasp 6개만 봤다. 역전이 클램프 한 물체에 몰려 있어 일반화하기 어렵다.</li>
+        <li>실제 그리퍼의 힘과 팁 마찰이 이 표의 어디에 해당하는지 아직 모른다.</li>
+        <li>다음: 클램프처럼 긴 물체에서 사람 손 때문에 쓸 수 없는 grasp를 뺐을 때도 어디서나 통하는 grasp가 남는지 확인한다.</li>
+        <li>실제 로봇에서는 긴 물체 한쪽에 추를 달고, grasp 2개 × 추 위치 2개로 성공 여부를 기록한다.</li>
+      </ul>
+      <p class="muted" style="margin-top: 3em">
+        재현: <code>scripts/sweep_object_physics.py --friction --grip-torque</code>, <code>analyze_physics_map.py</code>,
+        <code>check_map_robustness.py</code>, <code>check_universal_grasp.py</code>, <code>record_clamp_friction.py --weak-grip</code> ·
+        자세한 기록: <code>docs/object-physics.md</code>
+      </p>
+    </section>
+  </body>
+</html>
