@@ -24,7 +24,7 @@
       table { border-collapse: collapse; margin: .6em 0 1em; font-size: .92em; }
       th, td { border-bottom: 1px solid #e6e6e6; padding: .3em .7em; text-align: left; }
       th { font-weight: 500; background: #fafafa; }
-      td.n { text-align: right; font-variant-numeric: tabular-nums; }
+      td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
       .key { background: #f4f8fc; border-left: 3px solid #18d; padding: .6em .9em; margin: 1em 0; }
       .muted { color: #777; }
       code { font-size: .9em; background: #f3f3f3; padding: 0 .25em; border-radius: 3px; }
@@ -36,13 +36,15 @@
     <section>
       <p style="margin:0 0 .8em"><a href="../">← notes</a></p>
       <h1>handover-sim 실험 기록</h1>
-      <p class="muted">개인 기록 · 2026-11-27 – 2026-12-24 · HandoverSim 로컬 확장 (xArm7 + Robotiq 2F-85 UMI)</p>
+      <p class="muted">개인 기록 · 2026-11-27 – 2026-12-30 · HandoverSim 로컬 확장 (xArm7 + Robotiq 2F-85 UMI)</p>
 
       <div class="key">
         <strong>요약.</strong>
         점수만 보고 고른 grasp는 대부분 IK 단계에서 실패한다. handover를 고려한 필터(F1–F3)를 쓰면
         release 전 실패가 사라지지만, release 후 slip이 남는다. 이 slip은 대부분 Bullet 접촉 마찰의
         드리프트였고, 손가락 팁에 friction anchor를 켜면 같은 59개 후보의 성공이 <strong>5건에서 42건</strong>으로 늘었다.
+        같은 파이프라인을 MuJoCo로 옮겨도 필터 순위는 같았다(8–9절). 질량과 무게중심에 따라 grasp 우열이
+        바뀌는지도 봤지만, <strong>두 엔진에서 함께 확인된 역전은 없었다</strong>(10절).
       </div>
 
       <h2>1. 환경</h2>
@@ -183,7 +185,7 @@
         <figcaption>같은 9건을 anchor를 켜고 다시 실행했다. 5건이 성공으로 바뀌었다.</figcaption>
       </figure>
 
-      <h2>7. 현재 기본값과 남은 과제</h2>
+      <h2>7. 기본값과 남은 과제 (12-24 기준)</h2>
       <ul>
         <li>기본값: base y=-0.47, 팁 spinning friction 0.1, friction anchor 켬. 테스트 27개 통과.</li>
         <li>남은 slip은 대부분 접촉 법선(닫힘축) 주위의 비틀림 회전이다. 강체 점접촉의 한계로,
@@ -191,11 +193,108 @@
         <li>압력 중심이 2 cm 어긋나는 원인을 찾아야 한다(물체 형상인지, 파지 자세인지).</li>
         <li>F1–F3를 새 접촉 설정에서 다시 비교하고, F2를 고정 기준 대신 여유 거리 순위로 바꾸는 것을 검토한다.</li>
       </ul>
+      <h2>8. MuJoCo로 교차 검증</h2>
+      <p>
+        slip 판정이 접촉 모델에 민감해서, 같은 파이프라인(FSM, planner, 필터, 판정 기준)을 MuJoCo 3.1.6으로 옮겼다.
+        로봇·물체·손의 자세는 Bullet과 0.002 mm 이내로 일치한다. 접촉은 elliptic cone, impratio 100, 비틀림 마찰(condim 4)을 쓴다.
+      </p>
+      <ul>
+        <li>필터 판정 일치율(후보 2,932개): F1 100%, F2 99.2%, F3 98.9%.</li>
+        <li>두 엔진이 같은 후보를 실행한 207회 중 162회(78%)가 같은 결과였다.</li>
+        <li>둘 다 release까지 간 67회만 보면 17회(25%)에서 성공 여부가 갈렸다. 15회는 Bullet만, 2회는 MuJoCo만 실패했다.</li>
+        <li>Bullet의 동작을 그대로 재생한 12개는 기본 설정에서 모두 성공했지만, 비틀림 마찰을 끄면 6개만 성공했다.
+          <strong>어느 엔진도 정답이 아니므로</strong> 결과는 엔진별로 따로 보고한다.</li>
+      </ul>
+
+      <h2>9. F1–F3 재비교 (friction anchor, 17종)</h2>
+      <p>
+        실험 대상을 20종 1,000개 장면에서 <strong>17종 850개 장면</strong>으로 줄였다. master chef can과 wood block은 가장 좁은 폭도
+        그리퍼 최대 개폐 8.5 cm보다 넓고, pitcher는 손잡이로만 잡을 수 있어서 뺐다.
+        물체마다 대표 장면 1개에서 상위 5개 후보를 새 접촉 설정으로 다시 실행했다.
+      </p>
+      <table>
+        <tr><th>방법</th><th class="n">Bullet 성공</th><th class="n">MuJoCo 성공</th></tr>
+        <tr><td>점수만</td><td class="n">4/85 (5%)</td><td class="n">5/85 (6%)</td></tr>
+        <tr><td>F1</td><td class="n">12/74 (16%)</td><td class="n">13/74 (18%)</td></tr>
+        <tr><td>F1+F2</td><td class="n">17/40 (42%)</td><td class="n">25/39 (64%)</td></tr>
+        <tr><td>F1+F2+F3</td><td class="n">19/29 (66%)</td><td class="n">26/32 (81%)</td></tr>
+        <tr><td>F3만</td><td class="n">44/68 (65%)</td><td class="n">63/71 (89%)</td></tr>
+      </table>
+      <p>
+        F3가 들어간 두 방법이 가장 좋고 점수만 쓰는 방법이 가장 나쁘다는 결론은 두 엔진에서 같다. F1과 F2를 더해도 F3만 쓸 때보다
+        성공률이 높아지지는 않았다. 토마토 수프 캔과 푸딩 상자는 F3를 통과한 후보가 없었다.
+      </p>
+
+      <h2>10. 질량과 무게중심이 바뀌면 grasp 순위도 바뀌는가</h2>
+      <p>
+        성공률이 전체적으로 오르내리는지가 아니라, <strong>같은 물체의 같은 grasp들 사이에서 우열이 뒤집히는지</strong>를 봤다.
+      </p>
+      <h3>설계</h3>
+      <ul>
+        <li>물체 11종, 물체마다 grasp 6개. 두 엔진에서 모두 실행 가능한 후보 중 위치와 방향이 서로 먼 것을 골랐고, 안정성 결과는 보지 않았다.</li>
+        <li>질량 0.1 / 0.5 / 1.0 kg × 무게중심 3곳(중심, 수평으로 가장 긴 축의 양쪽으로 반길이의 40%). 마찰계수는 0.9로 고정했다.</li>
+        <li>grasp에 작은 오차(축마다 표준편차 2 mm, 1.5°)를 줘서 조건마다 5회 판정을 목표로 반복했다. 모든 조건과 두 엔진이 같은 오차를 쓴다.
+          충돌이나 IK 실패는 안정성 결과에서 뺐고, 3개 grasp는 유효한 반복이 부족해 비교할 수 있는 쌍은 150개다.</li>
+        <li>역전: 한 조건에서는 A의 모든 반복이 B보다 덜 미끄러지고, 다른 조건에서는 그 반대인 경우.</li>
+      </ul>
+      <h3>결과</h3>
+      <table>
+        <tr><th></th><th class="n">Bullet</th><th class="n">MuJoCo</th></tr>
+        <tr><td>조건별 평균 성공률</td><td class="n">58–67%</td><td class="n">89–91%</td></tr>
+        <tr><td>역전된 grasp 쌍 / 150</td><td class="n">21</td><td class="n">0</td></tr>
+        <tr><td>성공(≥80%)과 실패(≤20%)까지 뒤바뀐 쌍</td><td class="n">8</td><td class="n">0</td></tr>
+        <tr><td>질량·무게중심의 영향이 없을 때 기대되는 역전 (순열 검정)</td><td class="n">0.1</td><td class="n">0</td></tr>
+      </table>
+      <p>Bullet의 역전은 반복 오차로 설명되지 않는다. 그래서 뒤집힌 21쌍만 두 가지로 다시 실행했다.</p>
+      <table>
+        <tr><th>Bullet 재실행</th><th class="n">모든 반복에서 역전</th><th class="n">중앙값으로만 봐도 역전</th></tr>
+        <tr><td>새로운 grasp 오차</td><td class="n">9/21</td><td class="n">20/21</td></tr>
+        <tr><td>time step 절반 (0.5 ms)</td><td class="n">4/21</td><td class="n">14/21</td></tr>
+      </table>
+      <p>
+        time step만 절반으로 줄여도 같은 72개 조건의 평균 성공률이 51%에서 80%로 올랐다. friction anchor를 켠 뒤에도
+        <strong>Bullet의 slip에는 수치 오차가 남아 있고</strong>, 역전 중 상당수가 여기에 의존한다.
+      </p>
+      <h3>마찰을 낮추면</h3>
+      <p>
+        MuJoCo는 성공률이 높아 차이가 안 보였을 수 있어서, 위 결과를 본 뒤 탐색 실험을 추가했다. 물체 마찰계수를 0.3으로 낮추니 성공률이 70–76%로 떨어졌지만,
+        역전은 클램프의 3쌍에서만 나왔다. 아래는 그중 1 kg일 때 가장 뚜렷한 쌍이다.
+      </p>
+      <table>
+        <tr><th>클램프, 1 kg, 마찰 0.3</th><th class="n">무게중심 +4.2 cm</th><th class="n">중심</th><th class="n">무게중심 −4.2 cm</th></tr>
+        <tr><td>MuJoCo, grasp 163</td><td class="n" style="background: rgba(17,136,221,0.38)">100%</td><td class="n" style="background: rgba(17,136,221,0.23)">60%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td></tr>
+        <tr><td>MuJoCo, grasp 194</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.38)">100%</td></tr>
+        <tr><td>MuJoCo 새 오차, grasp 163</td><td class="n" style="background: rgba(17,136,221,0.38)">100%</td><td class="n" style="background: rgba(17,136,221,0.23)">60%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td></tr>
+        <tr><td>MuJoCo 새 오차, grasp 194</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.38)">100%</td></tr>
+        <tr><td>Bullet, grasp 163</td><td class="n" style="background: rgba(17,136,221,0.08)">20%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td></tr>
+        <tr><td>Bullet, grasp 194</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td><td class="n" style="background: rgba(17,136,221,0.00)">0%</td></tr>
+      </table>
+      <p>
+        MuJoCo에서는 새 오차로도 재현됐지만, 같은 조건의 Bullet에서는 두 grasp가 거의 다 실패해서 확인되지 않았다.
+      </p>
+      <div class="key">
+        <strong>결론.</strong>
+        질량과 무게중심이 grasp 순위를 바꾼다는 가설은 이 시뮬레이션에서 <strong>확인되지 않았다</strong>.
+        마찰 여유가 큰 조건의 MuJoCo에서는 순위가 거의 그대로였고, 기본 조건(0.5 kg, 중심)에서 가장 좋은 grasp를 골라도 다른 조건에서 손해가 없었다.
+        Bullet의 역전은 time step에 민감하다. 무게중심이 크게 움직이고 마찰이 낮을 때는 역전이 생길 수 있지만, 아직 한 엔진의 한 물체에서만 봤다.
+      </div>
+      <p>
+        한계: 물체당 장면 1개, 마찰계수 두 값, 쥐는 힘 한 값(약 85 N)만 봤다. 이 힘은 1 kg 물체의 무게보다 훨씬 커서 질량의 영향이 작게 나온다.
+        실제 로봇으로 측정한 값과는 아직 비교하지 않았다.
+      </p>
+
+      <h2>11. 다음에 할 일</h2>
+      <ul>
+        <li>실제 그리퍼의 쥐는 힘과 팁 마찰계수를 재고, 그 값으로 sweep을 다시 돌린다.</li>
+        <li>Bullet의 time step을 더 줄여 결과가 수렴하는 지점을 찾고 기본값을 정한다.</li>
+        <li>클램프처럼 길고 무게중심이 치우친 물체를 늘려, 낮은 마찰에서 나온 역전이 일반적인지 확인한다.</li>
+      </ul>
       <p class="muted" style="margin-top: 3em">
         재현: <code>scripts/diagnose_ik.py</code>, <code>compare_grasp_selection.py</code>,
         <code>sweep_finger_friction.py</code>, <code>record_slip_cases.py</code>,
-        <code>friction_creep_bullet.py</code>, <code>audit_grasp_contacts.py</code> ·
-        자세한 기록: <code>docs/grasp-selection.md</code>, <code>docs/contact-physics.md</code>
+        <code>friction_creep_bullet.py</code>, <code>audit_grasp_contacts.py</code>,
+        <code>sweep_object_physics.py</code>, <code>analyze_object_physics.py</code>, <code>check_ranking_reversals.py</code> ·
+        자세한 기록: <code>docs/grasp-selection.md</code>, <code>docs/contact-physics.md</code>, <code>docs/mujoco.md</code>, <code>docs/object-physics.md</code>
       </p>
     </section>
   </body>
