@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <title>박스 핸드오버 파일럿: 실험 기록</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+    <!-- Unlisted note: keep it out of search engines and link previews. -->
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/modern-normalize@3.0.1/modern-normalize.min.css" rel="stylesheet" />
+    <link href="../../style.css?v=3" rel="stylesheet" type="text/css" />
+    <style>
+      body { font-size: 15px; }
+      h2 { margin-top: 2.2em; border-bottom: 1px solid #ddd; padding-bottom: .2em; }
+      h3 { font-weight: 500; font-size: 1.05em; margin: 1.4em 0 .4em; }
+      figure { margin: 1em 0; }
+      figure img, figure video { width: 100%; border-radius: 6px; border: 1px solid #e3e3e3; }
+      figcaption { color: #666; font-size: .9em; margin-top: .3em; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
+      @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+      table { border-collapse: collapse; margin: .6em 0 1em; font-size: .92em; }
+      th, td { border-bottom: 1px solid #e6e6e6; padding: .3em .7em; text-align: left; }
+      th { font-weight: 500; background: #fafafa; }
+      td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+      .key { background: #f4f8fc; border-left: 3px solid #18d; padding: .6em .9em; margin: 1em 0; }
+      .muted { color: #777; }
+      code { font-size: .9em; background: #f3f3f3; padding: 0 .25em; border-radius: 3px; }
+      ul { padding-left: 1.2em; }
+      th { white-space: nowrap; }
+      .scroll { overflow-x: auto; }
+      .scroll td { white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <div style="height: 3em"></div>
+    <section>
+      <p style="margin:0 0 .8em"><a href="../">← notes</a></p>
+      <h1>박스 핸드오버 파일럿: 실험 기록</h1>
+      <p class="muted">개인 기록 · 2026-12-31 · 분석: <a href="../box-handover-analysis-ad06240f51b2/">박스 핸드오버 파일럿: 분석</a></p>
+
+      <div class="key">
+        사람이 박스를 그리퍼에 쥐여주고 손을 놓는 과정을 24번 기록했다. 박스 안 추의 위치와 잡는 위치를 바꿨다.
+        성공 12번, 실패 12번이고 실패는 모두 손을 놓을 때 박스가 크게 돌아간 경우다.
+        이 페이지에는 무엇을 어떻게 했는지만 적는다.
+      </div>
+
+      <h2>1. 장비와 물체</h2>
+      <table>
+        <tr><th>로봇</th><td>xArm7</td></tr>
+        <tr><th>그리퍼</th><td>Robotiq 2F-85. 닫는 위치 255, 힘 100, 속도 100 (0–255 레지스터 값)</td></tr>
+        <tr><th>촉각</th><td>eFlesh, 한쪽 손가락에만 부착. 3축 자기 센서 5개</td></tr>
+        <tr><th>카메라</th><td>RealSense D435i, 1280×720, 30 fps, 고정</td></tr>
+        <tr><th>물체</th><td>3D 프린트 박스 160×40×40 mm, 길이 방향으로 5칸 (빈 박스 질량은 재지 않음)</td></tr>
+        <tr><th>추</th><td>42 g 지우개 1개. 1번, 3번, 5번 칸 중 하나에 넣음</td></tr>
+      </table>
+
+      <h2>2. 조건</h2>
+      <p>칸 번호는 카메라 화면에서 본 왼쪽이 항상 1번이다. 박스에 붙인 테이프 번호와는 다르다.</p>
+      <div class="pair">
+        <figure><img src="media/g1.jpg" alt="그리퍼가 박스의 왼쪽 끝을 잡고 사람이 오른쪽 끝을 받치고 있는 모습" /><figcaption>G1. 왼쪽 끝(1번 칸)을 잡는다. trial 11, 손을 놓기 직전.</figcaption></figure>
+        <figure><img src="media/g2.jpg" alt="그리퍼가 박스의 가운데를 잡고 사람이 오른쪽 끝을 받치고 있는 모습" /><figcaption>G2. 가운데(3번 칸)를 잡는다. trial 3, 손을 놓기 직전.</figcaption></figure>
+      </div>
+      <table>
+        <tr><th>실제로 한 횟수</th><th class="n">추 1번 칸</th><th class="n">추 3번 칸</th><th class="n">추 5번 칸</th></tr>
+        <tr><td>G1 왼쪽 끝 잡기</td><td class="n">5</td><td class="n">3</td><td class="n">6</td></tr>
+        <tr><td>G2 가운데 잡기</td><td class="n">3</td><td class="n">3</td><td class="n">3</td></tr>
+        <tr><td>G3 오른쪽 끝 잡기</td><td class="n">0</td><td class="n">0</td><td class="n">1</td></tr>
+      </table>
+
+      <h2>3. 절차</h2>
+      <ol>
+        <li>아무것도 닿지 않은 상태로 2초를 기록한다.</li>
+        <li>사람이 박스를 들고 그리퍼 안에 맞춘다. 로봇은 물체를 찾거나 따라가지 않는다.</li>
+        <li>그리퍼를 닫는다. 다 닫히면 사람이 손을 놓는다.</li>
+        <li>로봇이 임의의 방향으로 100 mm 움직이고(아래쪽 제외, 50 mm/s) 3초 동안 멈춘다.</li>
+        <li>시작 위치로 돌아와 그리퍼를 연다.</li>
+      </ol>
+      <p>
+        박스를 놓은 뒤 이동과 3초 유지를 마치고, 떨어지거나 크게 돌아가지 않고, 사람이 다시 잡아주지 않으면 성공이다.
+        돌아간 정도(없음 / 조금 / 크게)는 실험자가 눈으로 판단했고, 각도 기준은 미리 정하지 않았다.
+        손을 놓은 순간은 매번 영상을 보고 표시했다.
+      </p>
+      <p>추가 양 끝에 있는 18번을 먼저 하고, 추를 가운데로 옮겨 6번을 했다. 각 묶음 안에서는 순서를 섞었다.</p>
+
+      <h2>4. 전체 기록</h2>
+      <div class="scroll"><table>
+        <tr><th class="n">trial</th><th>시작</th><th>추</th><th>잡은 곳</th><th>결과</th><th>회전</th><th class="n">닫힘→놓음 (초)</th><th>비고</th></tr>
+        <tr><td class="n">1</td><td>15:45</td><td>오른쪽 끝 (5번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">0.79</td><td></td></tr>
+        <tr><td class="n">2</td><td>15:47</td><td>오른쪽 끝 (5번)</td><td>G2 가운데</td><td>성공</td><td>없음</td><td class="n">0.74</td><td>놓기 전부터 손에 힘을 주지 않음</td></tr>
+        <tr><td class="n">3</td><td>15:49</td><td>왼쪽 끝 (1번)</td><td>G2 가운데</td><td>성공</td><td>없음</td><td class="n">0.24</td><td>놓기 전부터 손에 힘을 주지 않음</td></tr>
+        <tr><td class="n">4</td><td>15:50</td><td>왼쪽 끝 (1번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">0.31</td><td></td></tr>
+        <tr><td class="n">5</td><td>15:53</td><td>오른쪽 끝 (5번)</td><td>G3 오른쪽 끝</td><td>성공</td><td>없음</td><td class="n">0.17</td><td>놓기 전부터 손에 힘을 주지 않음</td></tr>
+        <tr><td class="n">6</td><td>15:55</td><td>오른쪽 끝 (5번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">3.00</td><td>지시는 추 1번 · G3</td></tr>
+        <tr><td class="n">7</td><td>15:57</td><td>왼쪽 끝 (1번)</td><td>G2 가운데</td><td>성공</td><td>없음</td><td class="n">0.18</td><td></td></tr>
+        <tr><td class="n">8</td><td>15:58</td><td>오른쪽 끝 (5번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">0.12</td><td></td></tr>
+        <tr><td class="n">9</td><td>16:00</td><td>오른쪽 끝 (5번)</td><td>G2 가운데</td><td>성공</td><td>없음</td><td class="n">0.13</td><td>놓기 전부터 손에 힘을 주지 않음</td></tr>
+        <tr><td class="n">10</td><td>16:01</td><td>오른쪽 끝 (5번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">0.34</td><td>지시는 추 1번 · G3 · 돌아가면서 바닥에 닿음</td></tr>
+        <tr><td class="n">11</td><td>16:03</td><td>왼쪽 끝 (1번)</td><td>G1 왼쪽 끝</td><td>성공</td><td>없음</td><td class="n">0.08</td><td></td></tr>
+        <tr><td class="n">12</td><td>16:04</td><td>왼쪽 끝 (1번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">0.16</td><td>지시는 추 5번 · G3</td></tr>
+        <tr><td class="n">13</td><td>16:05</td><td>오른쪽 끝 (5번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">0.05</td><td></td></tr>
+        <tr><td class="n">14</td><td>16:06</td><td>오른쪽 끝 (5번)</td><td>G2 가운데</td><td>성공</td><td>없음</td><td class="n">0.05</td><td></td></tr>
+        <tr><td class="n">15</td><td>16:08</td><td>왼쪽 끝 (1번)</td><td>G2 가운데</td><td>성공</td><td>없음</td><td class="n">0.18</td><td></td></tr>
+        <tr><td class="n">16</td><td>16:09</td><td>오른쪽 끝 (5번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">0.20</td><td>지시는 추 1번 · G3</td></tr>
+        <tr><td class="n">17</td><td>16:10</td><td>왼쪽 끝 (1번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">0.27</td><td>지시는 추 5번 · G3</td></tr>
+        <tr><td class="n">18</td><td>16:13</td><td>왼쪽 끝 (1번)</td><td>G1 왼쪽 끝</td><td>성공</td><td>없음</td><td class="n">0.14</td><td></td></tr>
+        <tr><td class="n">19</td><td>16:24</td><td>가운데 (3번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">0.31</td><td></td></tr>
+        <tr><td class="n">20</td><td>16:25</td><td>가운데 (3번)</td><td>G2 가운데</td><td>성공</td><td>없음</td><td class="n">0.15</td><td>놓기 전부터 손에 힘을 주지 않음</td></tr>
+        <tr><td class="n">21</td><td>16:26</td><td>가운데 (3번)</td><td>G2 가운데</td><td>성공</td><td>없음</td><td class="n">0.40</td><td></td></tr>
+        <tr><td class="n">22</td><td>16:27</td><td>가운데 (3번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">0.37</td><td></td></tr>
+        <tr><td class="n">23</td><td>16:28</td><td>가운데 (3번)</td><td>G1 왼쪽 끝</td><td>실패</td><td>크게</td><td class="n">0.20</td><td></td></tr>
+        <tr><td class="n">24</td><td>16:28</td><td>가운데 (3번)</td><td>G2 가운데</td><td>성공</td><td>없음</td><td class="n">0.22</td><td>놓기 전부터 손에 힘을 주지 않음</td></tr>
+      </table></div>
+      <p class="muted">떨어진 경우와 사람이 다시 잡아준 경우는 없었다. 로봇이 이동하기 전에 끝낸 기록 1개는 삭제했고 위 표에 없다.</p>
+
+      <h2>5. 저장한 데이터</h2>
+      <table>
+        <tr><th>데이터</th><th class="n">실제 속도</th><th>내용</th></tr>
+        <tr><td>촉각</td><td class="n">약 357 Hz</td><td>센서 5개 × xyz. 필터링과 영점 보정을 하지 않은 값</td></tr>
+        <tr><td>로봇</td><td class="n">약 30 Hz</td><td>TCP 위치, 관절 위치·속도·토크</td></tr>
+        <tr><td>영상</td><td class="n">약 30 fps</td><td>RGB와 프레임별 시각</td></tr>
+        <tr><td>그리퍼</td><td class="n">약 9 Hz</td><td>위치, 전류, 물체 감지</td></tr>
+        <tr><td>이벤트</td><td class="n"></td><td>닫힘, 손 놓음, 이동, 유지, 열림 시각</td></tr>
+      </table>
+      <p>모두 같은 PC 시계로 시각을 찍었다. 24개 모두 끊김 경고가 없었고 촉각에 깨진 값도 없었다. 시작 위치 차이는 0.01 mm 이하였다.</p>
+
+      <h2>6. 나중에 고친 것과 빠진 것</h2>
+      <ul>
+        <li><strong>G3 5번은 실제로 G1이었다.</strong> G3 차례에 박스를 180° 돌려서 화면 왼쪽 끝을 잡았다. 추도 함께 돌아가서 G1과 같은 배치가 됐다.
+          trial 6, 10, 12, 16, 17을 실제 배치로 고쳤고, 위 표는 고친 뒤의 값이다.</li>
+        <li><strong>계획을 줄였다.</strong> 원래는 추 3 × 잡기 3 × 5회 = 45번이었다. 추가 양 끝에 있는 조건을 3회씩 한 뒤 G3를 빼고 24번으로 끝냈다.</li>
+        <li><strong>실패 단계를 고쳤다.</strong> 처음에는 "잡기"로 적었지만, 영상에서 손을 놓을 때 돌아가서 "놓을 때"로 바꿨다.</li>
+        <li>trial 5는 유일한 G3이고, 촉각 센서의 반응이 거의 없었다.</li>
+        <li>손을 놓을 때 누르기로 한 키는 두 번만 눌렀다. 그래서 놓은 시각은 모두 영상에서 표시한 값을 쓴다.</li>
+      </ul>
+    </section>
+  </body>
+</html>
